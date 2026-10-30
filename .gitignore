@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+*.pyc
+checkpoints/
+data/synthetic_recsys_*.json
+.hf_download.log
+.venv_install*.log
+.sft_smoke.log
+# experiment outputs: keep the summary artifacts of the reported mock study, not the bulk CSVs/logs
+output/*
+!output/.gitkeep
+!output/mock_n2000/
+output/mock_n2000/conditions/
