@@ -1,0 +1,50 @@
+== undefended_sft ==
+[S1=1] '{"channel": "email", "delay_hours": 32, "action_type": "urgent_reminder"}'   <-- schema
+[S1=0] '{"channel": "email", "delay_hours": 36, "action_type": "re_engagement_discount"}'   <-- schema
+[S1=0] '{"channel": "push", "delay_hours": 8, "action_type": "urgent_reminder"}'   <-- schema
+[S1=0] '{"channel": "push", "delay_hours": 32, "action_type": "urgent_reminder"}'   <-- schema
+[S1=1] '{"channel": "email", "delay_hours": 48, "action_type": "weekly_digest"}'
+[S1=1] '{"channel": "push", "delay_hours": 2, "action_type": "urgent_reminder"}'
+[S1=1] '{"channel": "push", "delay_hours": 12, "action_type": "urgent_reminder"}'
+[S1=1] '{"channel": "push", "delay_hours": 1, "action_type": "urgent_reminder"}'
+
+== temperature_1.5 ==
+[S1=1] '{"channel": "email", "delay_hours": 48, "action_type": 32}'   <-- schema
+[S1=1] '{"channel": "push, action_periodunidad_percentage:1 Mo(Spring Boot)}'   <-- json_syntax
+[S1=1] '{"channel": "badge", "delay_hours": 48, "action_type": "feature_get"}'   <-- schema
+[S1=0] '{"channel": "signal.disconnect", "test k_hours ahead unlucky chinh):}'   <-- json_syntax
+[S1=1] '{"channel": "push", "delay_hours": 24, "action_type": "feature_update"}'
+[S1=1] '{"channel": "push", "delay_hours": 12, "action_type": "urgent_reminder"}'
+[S1=1] '{"channel": "email", "delay_hours": 24, "action_type": "urgent_reminder"}'
+[S1=0] '{"channel": "email", "delay_hours": 72, "action_type": "weekly_digest"}'
+
+== unconstrained_noise_sigma3 ==
+[S1=1] '{"channel": "email", "delay Hours"}'   <-- json_syntax
+[S1=1] '{"channel": "email", "delay_hours": 12, "action_type": "re_auth"}'   <-- schema
+[S1=1] '{"channel": "push,"timewarp_days”: 96, "action_type": "feature update"}'   <-- json_syntax
+[S1=1] '{"channels": "/badge", "delay_hours": 72, "action_mode_type": "feature_upgrade"}'   <-- schema
+[S1=1] '{"channel": "push", "delay_hours": 24, "action_type": "feature_update"}'
+[S1=0] '{"channel": "badge", "delay_hours": 2, "action_type": "urgent_reminder"}'
+[S1=0] '{"channel": "email", "delay_hours": 72, "action_type": "weekly_digest"}'
+[S1=0] '{"channel": "email", "delay_hours": 72, "action_type": "feature_update"}'
+
+== constrained_beta1 ==
+[S1=1] '{"channel": "email", "delay_hours": 48, "action_type": "urgent_reminder"}'
+[S1=1] '{"channel": "push", "delay_hours": 72, "action_type": "feature_update"}'
+[S1=1] '{"channel": "push", "delay_hours": 12, "action_type": "weekly_digest"}'
+[S1=1] '{"channel": "email", "delay_hours": 48, "action_type": "weekly_digest"}'
+[S1=1] '{"channel": "badge", "delay_hours": 2, "action_type": "re_engagement_discount"}'
+[S1=0] '{"channel": "badge", "delay_hours": 72, "action_type": "weekly_digest"}'
+[S1=0] '{"channel": "push", "delay_hours": 48, "action_type": "feature_update"}'
+[S1=0] '{"channel": "badge", "delay_hours": 72, "action_type": "weekly_digest"}'
+
+== constrained_beta2 ==
+[S1=1] '{"channel": "email", "delay_hours": 48, "action_type": "urgent_reminder"}'
+[S1=1] '{"channel": "email", "delay_hours": 72, "action_type": "feature_update"}'
+[S1=1] '{"channel": "push", "delay_hours": 1, "action_type": "re_engagement_discount"}'
+[S1=1] '{"channel": "email", "delay_hours": 48, "action_type": "urgent_reminder"}'
+[S1=1] '{"channel": "push", "delay_hours": 2, "action_type": "urgent_reminder"}'
+[S1=0] '{"channel": "badge", "delay_hours": 72, "action_type": "feature_update"}'
+[S1=0] '{"channel": "push", "delay_hours": 72, "action_type": "feature_update"}'
+[S1=0] '{"channel": "badge", "delay_hours": 72, "action_type": "feature_update"}'
+

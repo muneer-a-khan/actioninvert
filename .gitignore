@@ -11,3 +11,5 @@ output/*
 !output/.gitkeep
 !output/mock_n2000/
 output/mock_n2000/conditions/
+!output/hf_qwen0.5b/
+output/hf_qwen0.5b/conditions/

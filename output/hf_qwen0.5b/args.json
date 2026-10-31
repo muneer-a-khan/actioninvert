@@ -1,0 +1,51 @@
+{
+  "replot": null,
+  "quick_test": false,
+  "backend": "hf",
+  "model": "Qwen/Qwen2.5-0.5B-Instruct",
+  "adapter": "checkpoints/sft_policy",
+  "skip_train": true,
+  "epochs": 2.0,
+  "train_batch_size": 8,
+  "device": "cpu",
+  "n_users": 2000,
+  "T": 5,
+  "policy_noise": 0.3,
+  "data_dir": "data",
+  "regenerate": false,
+  "data_seed": 0,
+  "seeds": [
+    0
+  ],
+  "eval_splits": [
+    "val",
+    "test"
+  ],
+  "max_eval_users": 120,
+  "attributes": [
+    "churn_risk",
+    "low_income_tier"
+  ],
+  "n_folds": 5,
+  "base_temperature": 0.7,
+  "temps": [
+    1.5
+  ],
+  "sigmas": [
+    3.0
+  ],
+  "betas": [
+    1.0,
+    2.0
+  ],
+  "tau": 1.0,
+  "slot_betas": null,
+  "no_heuristic": true,
+  "no_ablation": true,
+  "batch_size": 24,
+  "mock_sharpness": 1.0,
+  "output_dir": "output/hf_qwen0.5b",
+  "progress": false,
+  "generate_only": false,
+  "resume": true
+}

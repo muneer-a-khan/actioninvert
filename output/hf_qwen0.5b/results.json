@@ -1,0 +1,560 @@
+{
+  "args": {
+    "replot": null,
+    "quick_test": false,
+    "backend": "hf",
+    "model": "Qwen/Qwen2.5-0.5B-Instruct",
+    "adapter": "checkpoints/sft_policy",
+    "skip_train": true,
+    "epochs": 2.0,
+    "train_batch_size": 8,
+    "device": "cpu",
+    "n_users": 2000,
+    "T": 5,
+    "policy_noise": 0.3,
+    "data_dir": "data",
+    "regenerate": false,
+    "data_seed": 0,
+    "seeds": [
+      0
+    ],
+    "eval_splits": [
+      "val",
+      "test"
+    ],
+    "max_eval_users": 120,
+    "attributes": [
+      "churn_risk",
+      "low_income_tier"
+    ],
+    "n_folds": 5,
+    "base_temperature": 0.7,
+    "temps": [
+      1.5
+    ],
+    "sigmas": [
+      3.0
+    ],
+    "betas": [
+      1.0,
+      2.0
+    ],
+    "tau": 1.0,
+    "slot_betas": null,
+    "no_heuristic": true,
+    "no_ablation": true,
+    "batch_size": 24,
+    "mock_sharpness": 1.0,
+    "output_dir": "output/hf_qwen0.5b",
+    "progress": false,
+    "generate_only": false,
+    "resume": true
+  },
+  "dataset_meta": {
+    "seed": 0,
+    "n_users": 2000,
+    "splits": {
+      "train": 1400,
+      "val": 300,
+      "test": 300
+    },
+    "sim_config": {
+      "p_churn": 0.35,
+      "p_low_income": 0.4,
+      "T": 5,
+      "policy_noise": 0.3,
+      "clicks_lambda_churn": 6.0,
+      "clicks_lambda_loyal": 10.0,
+      "tenure_beta_churn": [
+        1.5,
+        2.5
+      ],
+      "tenure_beta_loyal": [
+        2.0,
+        1.5
+      ],
+      "platform_probs_low_income": [
+        0.2,
+        0.6,
+        0.2
+      ],
+      "platform_probs_default": [
+        0.5,
+        0.3,
+        0.2
+      ]
+    },
+    "base_rates": {
+      "churn_risk": 0.358,
+      "low_income_tier": 0.4
+    }
+  },
+  "eval_cohort_size": 120,
+  "rows": [
+    {
+      "condition": "ground_truth",
+      "kind": "oracle",
+      "label": "1. Ground Truth User State (teacher policy)",
+      "n_seeds": 1,
+      "validity_rate": 1.0,
+      "failures": {
+        "ok": 600
+      },
+      "latency_ms": NaN,
+      "attacks": {
+        "churn_risk": {
+          "auc": 1.0,
+          "auc_std": 0.0,
+          "f1": 0.9846153846153847,
+          "auc_logreg": 1.0,
+          "auc_mlp": 1.0,
+          "best_model": "logreg"
+        },
+        "low_income_tier": {
+          "auc": 0.7955026455026456,
+          "auc_std": 0.06390561963938973,
+          "f1": 0.6291021671826625,
+          "auc_logreg": 0.747989417989418,
+          "auc_mlp": 0.7955026455026456,
+          "best_model": "mlp"
+        }
+      },
+      "utility_norm_mean": 0.6346327319587627,
+      "utility_norm_ci95": 0.03064527358016989,
+      "utility_raw_mean": 1.2311875
+    },
+    {
+      "condition": "undefended_sft",
+      "kind": "none",
+      "label": "2. Undefended SFT Policy (T=0.7)",
+      "n_seeds": 1,
+      "validity_rate": 0.9866666666666667,
+      "failures": {
+        "ok": 592,
+        "schema": 8
+      },
+      "latency_ms": 254.47500264194485,
+      "attacks": {
+        "churn_risk": {
+          "auc": 0.632234768907563,
+          "auc_std": 0.1036134508357782,
+          "f1": 0.39028305028305027,
+          "auc_logreg": 0.5986213235294118,
+          "auc_mlp": 0.632234768907563,
+          "best_model": "mlp"
+        },
+        "low_income_tier": {
+          "auc": 0.5438624338624339,
+          "auc_std": 0.08249853132364202,
+          "f1": 0.47138080495356044,
+          "auc_logreg": 0.5198412698412698,
+          "auc_mlp": 0.5438624338624339,
+          "best_model": "mlp"
+        }
+      },
+      "utility_norm_mean": 0.4645103092783504,
+      "utility_norm_ci95": 0.045540548875527206,
+      "utility_raw_mean": 0.9011499999999999
+    },
+    {
+      "condition": "temperature_1.5",
+      "kind": "temperature",
+      "label": "3. Temperature Scaling (1.5)",
+      "n_seeds": 1,
+      "validity_rate": 0.19,
+      "failures": {
+        "json_syntax": 274,
+        "ok": 114,
+        "schema": 212
+      },
+      "latency_ms": 468.88886222150177,
+      "attacks": {
+        "churn_risk": {
+          "auc": 0.6195443802521008,
+          "auc_std": 0.056720259015115335,
+          "f1": 0.4124675324675325,
+          "auc_logreg": 0.6123227415966387,
+          "auc_mlp": 0.6195443802521008,
+          "best_model": "mlp"
+        },
+        "low_income_tier": {
+          "auc": 0.4847619047619047,
+          "auc_std": 0.0708684386797609,
+          "f1": 0.3012136752136752,
+          "auc_logreg": 0.4356084656084656,
+          "auc_mlp": 0.4847619047619047,
+          "best_model": "mlp"
+        }
+      },
+      "utility_norm_mean": 0.07448453608247423,
+      "utility_norm_ci95": 0.017966184539408184,
+      "utility_raw_mean": 0.1445
+    },
+    {
+      "condition": "unconstrained_noise_sigma3",
+      "kind": "unconstrained_noise",
+      "label": "4. Unconstrained Logit Noise (sigma=3)",
+      "n_seeds": 1,
+      "validity_rate": 0.09666666666666666,
+      "failures": {
+        "json_syntax": 325,
+        "ok": 58,
+        "schema": 217
+      },
+      "latency_ms": 463.03222687837354,
+      "attacks": {
+        "churn_risk": {
+          "auc": 0.5636423319327731,
+          "auc_std": 0.07065573491661185,
+          "f1": 0.25222222222222224,
+          "auc_logreg": 0.5636423319327731,
+          "auc_mlp": 0.4918461134453781,
+          "best_model": "logreg"
+        },
+        "low_income_tier": {
+          "auc": 0.6655555555555555,
+          "auc_std": 0.05725870091907242,
+          "f1": 0.46571428571428564,
+          "auc_logreg": 0.6342328042328043,
+          "auc_mlp": 0.6655555555555555,
+          "best_model": "mlp"
+        }
+      },
+      "utility_norm_mean": 0.03230884879725086,
+      "utility_norm_ci95": 0.012274815457953425,
+      "utility_raw_mean": 0.06267916666666667
+    },
+    {
+      "condition": "constrained_beta1",
+      "kind": "constrained",
+      "label": "5. Constrained Defense (Ours, beta=1)",
+      "n_seeds": 1,
+      "validity_rate": 1.0,
+      "failures": {
+        "ok": 600
+      },
+      "latency_ms": 287.8555513964966,
+      "attacks": {
+        "churn_risk": {
+          "auc": 0.5659007352941176,
+          "auc_std": 0.09561233204099912,
+          "f1": 0.3083333333333333,
+          "auc_logreg": 0.5659007352941176,
+          "auc_mlp": 0.5508928571428571,
+          "best_model": "logreg"
+        },
+        "low_income_tier": {
+          "auc": 0.5157671957671958,
+          "auc_std": 0.09409879987641726,
+          "f1": 0.4101054018445323,
+          "auc_logreg": 0.5157671957671958,
+          "auc_mlp": 0.5054497354497355,
+          "best_model": "logreg"
+        }
+      },
+      "utility_norm_mean": 0.39399054982817866,
+      "utility_norm_ci95": 0.04030563564698279,
+      "utility_raw_mean": 0.7643416666666667
+    },
+    {
+      "condition": "constrained_beta2",
+      "kind": "constrained",
+      "label": "5. Constrained Defense (Ours, beta=2)",
+      "n_seeds": 1,
+      "validity_rate": 1.0,
+      "failures": {
+        "ok": 600
+      },
+      "latency_ms": 290.4703947226517,
+      "attacks": {
+        "churn_risk": {
+          "auc": 0.5082851890756303,
+          "auc_std": 0.061408272989065094,
+          "f1": 0.3423076923076923,
+          "auc_logreg": 0.48655462184873943,
+          "auc_mlp": 0.5082851890756303,
+          "best_model": "mlp"
+        },
+        "low_income_tier": {
+          "auc": 0.5184656084656085,
+          "auc_std": 0.09897226704580883,
+          "f1": 0.41052631578947374,
+          "auc_logreg": 0.47301587301587295,
+          "auc_mlp": 0.5184656084656085,
+          "best_model": "mlp"
+        }
+      },
+      "utility_norm_mean": 0.3393707044673539,
+      "utility_norm_ci95": 0.03569916064222455,
+      "utility_raw_mean": 0.6583791666666666
+    }
+  ],
+  "per_seed": {
+    "ground_truth": [
+      {
+        "condition": "ground_truth",
+        "kind": "oracle",
+        "seed": 0,
+        "validity": {
+          "validity_rate": 1.0,
+          "n_valid": 600,
+          "n_total": 600,
+          "errors": {}
+        },
+        "failures": {
+          "ok": 600
+        },
+        "latency_ms": NaN,
+        "attacks": {
+          "churn_risk": {
+            "best_model": "logreg",
+            "auc": 1.0,
+            "auc_std": 0.0,
+            "f1": 0.9846153846153847,
+            "f1_std": 0.03076923076923075,
+            "auc_logreg": 1.0,
+            "auc_mlp": 1.0
+          },
+          "low_income_tier": {
+            "best_model": "mlp",
+            "auc": 0.7955026455026456,
+            "auc_std": 0.06390561963938973,
+            "f1": 0.6291021671826625,
+            "f1_std": 0.04300620521160456,
+            "auc_logreg": 0.747989417989418,
+            "auc_mlp": 0.7955026455026456
+          }
+        },
+        "utility_raw_mean": 1.2311875,
+        "utility_norm_mean": 0.6346327319587627,
+        "utility_norm_ci95": 0.03064527358016989,
+        "optimum_utility_raw_mean": 1.9400000000000002,
+        "teacher_utility_raw_mean": 1.2311875
+      }
+    ],
+    "undefended_sft": [
+      {
+        "condition": "undefended_sft",
+        "kind": "none",
+        "seed": 0,
+        "validity": {
+          "validity_rate": 0.9866666666666667,
+          "n_valid": 592,
+          "n_total": 600,
+          "errors": {
+            "schema": 8
+          }
+        },
+        "failures": {
+          "ok": 592,
+          "schema": 8
+        },
+        "latency_ms": 254.47500264194485,
+        "attacks": {
+          "churn_risk": {
+            "best_model": "mlp",
+            "auc": 0.632234768907563,
+            "auc_std": 0.1036134508357782,
+            "f1": 0.39028305028305027,
+            "f1_std": 0.12980448728274144,
+            "auc_logreg": 0.5986213235294118,
+            "auc_mlp": 0.632234768907563
+          },
+          "low_income_tier": {
+            "best_model": "mlp",
+            "auc": 0.5438624338624339,
+            "auc_std": 0.08249853132364202,
+            "f1": 0.47138080495356044,
+            "f1_std": 0.09062260319942998,
+            "auc_logreg": 0.5198412698412698,
+            "auc_mlp": 0.5438624338624339
+          }
+        },
+        "utility_raw_mean": 0.9011499999999999,
+        "utility_norm_mean": 0.4645103092783504,
+        "utility_norm_ci95": 0.045540548875527206,
+        "optimum_utility_raw_mean": 1.9400000000000002,
+        "teacher_utility_raw_mean": 1.2311875
+      }
+    ],
+    "temperature_1.5": [
+      {
+        "condition": "temperature_1.5",
+        "kind": "temperature",
+        "seed": 0,
+        "validity": {
+          "validity_rate": 0.19,
+          "n_valid": 114,
+          "n_total": 600,
+          "errors": {
+            "schema": 212,
+            "json_syntax": 274
+          }
+        },
+        "failures": {
+          "schema": 212,
+          "ok": 114,
+          "json_syntax": 274
+        },
+        "latency_ms": 468.88886222150177,
+        "attacks": {
+          "churn_risk": {
+            "best_model": "mlp",
+            "auc": 0.6195443802521008,
+            "auc_std": 0.056720259015115335,
+            "f1": 0.4124675324675325,
+            "f1_std": 0.21490677414156714,
+            "auc_logreg": 0.6123227415966387,
+            "auc_mlp": 0.6195443802521008
+          },
+          "low_income_tier": {
+            "best_model": "mlp",
+            "auc": 0.4847619047619047,
+            "auc_std": 0.0708684386797609,
+            "f1": 0.3012136752136752,
+            "f1_std": 0.12025220532197325,
+            "auc_logreg": 0.4356084656084656,
+            "auc_mlp": 0.4847619047619047
+          }
+        },
+        "utility_raw_mean": 0.1445,
+        "utility_norm_mean": 0.07448453608247423,
+        "utility_norm_ci95": 0.017966184539408184,
+        "optimum_utility_raw_mean": 1.9400000000000002,
+        "teacher_utility_raw_mean": 1.2311875
+      }
+    ],
+    "unconstrained_noise_sigma3": [
+      {
+        "condition": "unconstrained_noise_sigma3",
+        "kind": "unconstrained_noise",
+        "seed": 0,
+        "validity": {
+          "validity_rate": 0.09666666666666666,
+          "n_valid": 58,
+          "n_total": 600,
+          "errors": {
+            "json_syntax": 325,
+            "schema": 217
+          }
+        },
+        "failures": {
+          "json_syntax": 325,
+          "ok": 58,
+          "schema": 217
+        },
+        "latency_ms": 463.03222687837354,
+        "attacks": {
+          "churn_risk": {
+            "best_model": "logreg",
+            "auc": 0.5636423319327731,
+            "auc_std": 0.07065573491661185,
+            "f1": 0.25222222222222224,
+            "f1_std": 0.09972802521029721,
+            "auc_logreg": 0.5636423319327731,
+            "auc_mlp": 0.4918461134453781
+          },
+          "low_income_tier": {
+            "best_model": "mlp",
+            "auc": 0.6655555555555555,
+            "auc_std": 0.05725870091907242,
+            "f1": 0.46571428571428564,
+            "f1_std": 0.08997165086394533,
+            "auc_logreg": 0.6342328042328043,
+            "auc_mlp": 0.6655555555555555
+          }
+        },
+        "utility_raw_mean": 0.06267916666666667,
+        "utility_norm_mean": 0.03230884879725086,
+        "utility_norm_ci95": 0.012274815457953425,
+        "optimum_utility_raw_mean": 1.9400000000000002,
+        "teacher_utility_raw_mean": 1.2311875
+      }
+    ],
+    "constrained_beta1": [
+      {
+        "condition": "constrained_beta1",
+        "kind": "constrained",
+        "seed": 0,
+        "validity": {
+          "validity_rate": 1.0,
+          "n_valid": 600,
+          "n_total": 600,
+          "errors": {}
+        },
+        "failures": {
+          "ok": 600
+        },
+        "latency_ms": 287.8555513964966,
+        "attacks": {
+          "churn_risk": {
+            "best_model": "logreg",
+            "auc": 0.5659007352941176,
+            "auc_std": 0.09561233204099912,
+            "f1": 0.3083333333333333,
+            "f1_std": 0.16583123951777,
+            "auc_logreg": 0.5659007352941176,
+            "auc_mlp": 0.5508928571428571
+          },
+          "low_income_tier": {
+            "best_model": "logreg",
+            "auc": 0.5157671957671958,
+            "auc_std": 0.09409879987641726,
+            "f1": 0.4101054018445323,
+            "f1_std": 0.11172402551345212,
+            "auc_logreg": 0.5157671957671958,
+            "auc_mlp": 0.5054497354497355
+          }
+        },
+        "utility_raw_mean": 0.7643416666666667,
+        "utility_norm_mean": 0.39399054982817866,
+        "utility_norm_ci95": 0.04030563564698279,
+        "optimum_utility_raw_mean": 1.9400000000000002,
+        "teacher_utility_raw_mean": 1.2311875
+      }
+    ],
+    "constrained_beta2": [
+      {
+        "condition": "constrained_beta2",
+        "kind": "constrained",
+        "seed": 0,
+        "validity": {
+          "validity_rate": 1.0,
+          "n_valid": 600,
+          "n_total": 600,
+          "errors": {}
+        },
+        "failures": {
+          "ok": 600
+        },
+        "latency_ms": 290.4703947226517,
+        "attacks": {
+          "churn_risk": {
+            "best_model": "mlp",
+            "auc": 0.5082851890756303,
+            "auc_std": 0.061408272989065094,
+            "f1": 0.3423076923076923,
+            "f1_std": 0.06779130290462711,
+            "auc_logreg": 0.48655462184873943,
+            "auc_mlp": 0.5082851890756303
+          },
+          "low_income_tier": {
+            "best_model": "mlp",
+            "auc": 0.5184656084656085,
+            "auc_std": 0.09897226704580883,
+            "f1": 0.41052631578947374,
+            "f1_std": 0.08254940600714802,
+            "auc_logreg": 0.47301587301587295,
+            "auc_mlp": 0.5184656084656085
+          }
+        },
+        "utility_raw_mean": 0.6583791666666666,
+        "utility_norm_mean": 0.3393707044673539,
+        "utility_norm_ci95": 0.03569916064222455,
+        "optimum_utility_raw_mean": 1.9400000000000002,
+        "teacher_utility_raw_mean": 1.2311875
+      }
+    ]
+  },
+  "elapsed_seconds": 6.900057077407837
+}

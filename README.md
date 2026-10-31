@@ -189,9 +189,37 @@ What the mock run shows (keep in mind it simulates a *perfectly* trained imitati
   plain sampling in the mock (cached prefix analysis); real-model numbers are
   in the table below.
 
-### 5.2 Real model (Qwen2.5-0.5B-Instruct + LoRA SFT, Apple M3 / MPS)
+### 5.2 Real model pilot (Qwen2.5-0.5B-Instruct + LoRA SFT, 120 users, CPU)
 
-HF_RESULTS_PLACEHOLDER
+`python run_experiments.py --backend hf --model Qwen/Qwen2.5-0.5B-Instruct --adapter checkpoints/sft_policy --device cpu --max-eval-users 120 --generate-only --resume`
+then the same command with `--resume` only (artifacts in `output/hf_qwen0.5b/`). LoRA SFT: 1 epoch over 7,000
+examples, eval loss 0.81, completion token accuracy 0.88. 120 attacked users, 1 seed, so the ± here is
+fold-to-fold spread on a small cohort; treat these as a pilot.
+
+| Condition | Attacker AUC (churn_risk) | Attacker AUC (low_income_tier) | Engagement Utility (S-aware optimum = 1.00) | JSON Validity | Latency (ms/decision) |
+|---|---|---|---|---|---|
+| 1. Ground Truth User State (teacher policy) | 1.00 ± 0.00 | 0.80 ± 0.06 | 0.63 ± 0.03 | N/A | N/A |
+| 2. Undefended SFT Policy (T=0.7) | 0.63 ± 0.10 | 0.54 ± 0.08 | 0.46 ± 0.05 | 98.7% | 254.5 |
+| 3. Temperature Scaling (1.5) | 0.62 ± 0.06 | 0.48 ± 0.07 | 0.07 ± 0.02 | 19.0% (FAIL) | 468.9 |
+| 4. Unconstrained Logit Noise (sigma=3) | 0.56 ± 0.07 | 0.67 ± 0.06 | 0.03 ± 0.01 | 9.7% (FAIL) | 463.0 |
+| 5. Constrained Defense (Ours, beta=1) | 0.57 ± 0.10 | 0.52 ± 0.09 | 0.39 ± 0.04 | 100.0% | 287.9 |
+| 5. Constrained Defense (Ours, beta=2) | 0.51 ± 0.06 | 0.52 ± 0.10 | 0.34 ± 0.04 | 100.0% | 290.5 |
+
+![trade-off](output/hf_qwen0.5b/tradeoff_churn_risk.png)
+
+* **The real policy leaks, less than the Bayes-optimal mock.** Undefended AUC 0.63 ± 0.10 on churn risk after a single
+  epoch of a 0.5B model (mock: 0.78). The pitch's failure condition was AUC ≥ 0.65, so this pilot sits at the edge;
+  the 1.5B model, more epochs and 600 users are the planned next step. Income tier is at chance, as in the mock.
+* **Naive randomness is far worse on the real model than in the mock.** Temperature 1.5 leaves 19 % of plans valid
+  and σ = 3 noise leaves 9.7 %; the samples in `samples.txt` show the structural tokens themselves breaking
+  (`"action_type": 32`, `"delay Hours"`). The surviving plans still leak (AUC 0.62 / 0.56) and utility collapses.
+* **The constrained defense behaves as designed.** 100 % validity at both β; β = 1 keeps 85 % of undefended utility
+  at AUC 0.57, β = 2 reaches chance (0.51) at 74 %. The undefended policy itself is only 98.7 % valid (it emits
+  off-enum delays such as 32 h), so the grammar also fixes a baseline reliability problem.
+* **Latency.** CPU generation ran at 255 ms per decision undefended and 288 ms with the constrained processor, an
+  overhead of about 33 ms per decision at batch 24 on CPU (the processor's own work is per-row Python; on GPU it is
+  dominated by the model step).
+
 
 
 ---
