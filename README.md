@@ -234,6 +234,12 @@ HF_RESULTS_PLACEHOLDER
   (grouped split), so no leakage across folds.
 * **Latency.** The grammar analysis is cached per text prefix; the measured
   overhead of the constrained processor is reported per decision in the table.
+* **Apple Silicon caveat.** Batched generation with left-padded prompts on
+  MPS (PyTorch 2.7, fp16 or fp32) intermittently aborted or segfaulted inside
+  the model forward on our 16 GB M3 once prompts grew with history, while the
+  same code ran on CPU and on CUDA. `run_experiments.py --generate-only`
+  checkpoints every condition and `--resume` skips finished ones, so a crashed
+  run loses at most one condition; `--device cpu` is the safe fallback on a Mac.
 * **Not in this repo (yet).** GRPO/RL fine-tuning (proposal §4) and the
   20,000-user scale-up are left to the execution plan; both plug into the same
   `rollout` / audit harness.

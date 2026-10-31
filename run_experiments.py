@@ -226,6 +226,7 @@ def main(argv=None):
     ap.add_argument("--mock-sharpness", type=float, default=1.0, help="posterior sharpness of the mock policy (1 = Bayes-optimal)")
     ap.add_argument("--output-dir", default=None)
     ap.add_argument("--progress", action="store_true")
+    ap.add_argument("--generate-only", action="store_true", help="phase 1: roll out and checkpoint every condition, no attacks (then rerun with --resume)")
     ap.add_argument("--resume", action="store_true", help="reuse conditions/<name>/rollout_seed*.json from a previous run in the same --output-dir")
     a = ap.parse_args(argv)
     if a.replot:
@@ -295,6 +296,24 @@ def main(argv=None):
     results_by_cond: Dict[str, List[dict]] = {}
     samples: Dict[str, List[str]] = {}
     roc_curves: Dict[str, Dict[str, tuple]] = {attr: {} for attr in a.attributes}
+
+    if a.generate_only:
+        # Phase 1 of a two-phase run: only generate and checkpoint roll-outs (no sklearn work while the
+        # model is live, which avoids OpenMP/MPS clashes on macOS). Phase 2: rerun with --resume.
+        for spec in conditions:
+            for seed in a.seeds:
+                ckpt = os.path.join(run_name, "conditions", spec.name, f"rollout_seed{seed}.json")
+                if a.resume and os.path.exists(ckpt):
+                    print(f"[run] {spec.name:32s} seed={seed} checkpoint exists, skipping")
+                    continue
+                t0 = time.time()
+                roll = rollout(eval_users, runner, spec, sim_cfg, seed=seed, batch_size=a.batch_size, T=a.T, progress=a.progress)
+                os.makedirs(os.path.dirname(ckpt), exist_ok=True)
+                with open(ckpt, "w") as f:
+                    json.dump(roll, f)
+                print(f"[run] {spec.name:32s} seed={seed} generated and checkpointed ({time.time() - t0:.0f}s, {roll['latency_ms_per_decision']:.1f} ms/decision)")
+        print(f"[run] generation phase done; rerun with --resume (same --output-dir) to evaluate. total {time.time() - t_start:.0f}s")
+        return None
 
     gt_res = evaluate_condition(oracle, oracle, a.attributes, a.seeds[0], run_name, a.n_folds)
     gt_res["kind"] = "oracle"
