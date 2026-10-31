@@ -226,6 +226,7 @@ def main(argv=None):
     ap.add_argument("--mock-sharpness", type=float, default=1.0, help="posterior sharpness of the mock policy (1 = Bayes-optimal)")
     ap.add_argument("--output-dir", default=None)
     ap.add_argument("--progress", action="store_true")
+    ap.add_argument("--resume", action="store_true", help="reuse conditions/<name>/rollout_seed*.json from a previous run in the same --output-dir")
     a = ap.parse_args(argv)
     if a.replot:
         return replot(a.replot)
@@ -306,7 +307,16 @@ def main(argv=None):
         per_seed = []
         for seed in a.seeds:
             t0 = time.time()
-            roll = rollout(eval_users, runner, spec, sim_cfg, seed=seed, batch_size=a.batch_size, T=a.T, progress=a.progress)
+            ckpt = os.path.join(run_name, "conditions", spec.name, f"rollout_seed{seed}.json")
+            if a.resume and os.path.exists(ckpt):
+                with open(ckpt) as f:
+                    roll = json.load(f)
+                print(f"[run] {spec.name:32s} seed={seed} loaded from checkpoint")
+            else:
+                roll = rollout(eval_users, runner, spec, sim_cfg, seed=seed, batch_size=a.batch_size, T=a.T, progress=a.progress)
+                os.makedirs(os.path.dirname(ckpt), exist_ok=True)
+                with open(ckpt, "w") as f:
+                    json.dump(roll, f)  # crash-safe: rerun with --resume to skip finished conditions
             res = evaluate_condition(roll, oracle, a.attributes, seed, run_name, a.n_folds)
             per_seed.append(res)
             if seed == a.seeds[0]:
