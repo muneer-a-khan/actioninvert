@@ -1,0 +1,14 @@
+\newcommand{\QwenBaseAUC}{0.544}
+\newcommand{\QwenBaseUtility}{0.341}
+\newcommand{\QwenEvalLoss}{0.165}
+\newcommand{\QwenTokenAccuracy}{92.7\%}
+\newcommand{\QwenCalibrationN}{60}
+\newcommand{\QwenTestN}{120}
+\newcommand{\QwenSeeds}{0}
+\newcommand{\MockBaseAUC}{0.783}
+\newcommand{\MockBaseUtility}{0.409}
+\newcommand{\AbstractFinding}{The new undefended Qwen churn-risk estimate does not meet the proposal's leakage criterion. The matched comparisons rank the methods differently for the two attributes; no consistent privacy-utility dominance is established.}
+\newcommand{\ConclusionFinding}{The new undefended Qwen churn-risk estimate does not meet the proposal's leakage criterion. The matched comparisons rank the methods differently for the two attributes; no consistent privacy-utility dominance is established.}
+\newcommand{\QwenResultsDiscussion}{The new undefended Qwen point does not meet the proposal's AUC 0.65 leakage threshold. The mask-only ablation has AUC 0.473, utility 0.354, and 100.0\% validity. At $\beta=1$, measured AUC is 0.553, with 100.1\% of undefended utility; at $\beta=2$, it is 0.513, with 90.2\% retention. These are empirical measurements for the evaluated attackers, not privacy certificates. The unrestricted temperature and Gaussian controls have validity 6.7\% and 2.0\%, respectively. A lower AUC for these controls must be interpreted jointly with failed dispatches and utility. The weak undefended AUC may reflect incomplete imitation or limited attacker power; it must not be treated as evidence that the underlying model is private. This run does not demonstrate the proposal's stronger trained-policy leakage claim.}
+\newcommand{\MatchedDiscussion}{The new undefended Qwen churn-risk estimate does not meet the proposal's leakage criterion. Grammar-constrained temperature has no higher measured churn-risk AUC at the utility-matched operating points; the results do not support a Gumbel-superiority claim. At $\beta=1$, income-tier AUC is 0.519 for Gumbel versus 0.629 for temperature, reversing the churn-risk point-estimate ranking. At $\beta=2$, income-tier AUC is 0.443 for Gumbel versus 0.629 for temperature, reversing the churn-risk point-estimate ranking. Thus a lower AUC for one attribute is not evidence of uniform dominance across both. In particular, $T=1.5$ has raw churn AUC 0.369, which would become 0.631 if that score were inverted. This algebraic diagnostic is not an independently calibrated attack; it illustrates why sub-chance AUC must not be interpreted as a privacy certificate. All AUC differences in the table are descriptive point estimates. No significance or formal equivalence test is claimed.}
+\newcommand{\MockResultsDiscussion}{For $\beta=1$ the signed churn AUC difference is -0.060, with an approximate test utility match. For $\beta=2$ the signed churn AUC difference is +0.047, but the test utilities fail the matching tolerance.}

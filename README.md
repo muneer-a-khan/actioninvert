@@ -1,5 +1,61 @@
 # ActionInvert — Auditing and Defending Attribute Leakage in LLM RecSys Policies
 
+The final follow-up adds the comparison requested in the project feedback:
+**temperature sampling with the identical grammar mask**, selected on validation
+utility and audited on separate test users. See [the LaTeX report](report/final_report.tex),
+[the report PDF](output/pdf/final_report.pdf), and the fresh measured summaries in
+[`output/matched_qwen/`](output/matched_qwen/) and [`output/matched_mock/`](output/matched_mock/).
+The original tables below are preserved as historical studies; comparison with
+unrestricted temperature alone does not establish that Gumbel perturbation is
+better than grammar-constrained temperature at matched utility.
+
+The fresh real-model adapter is saved locally at `checkpoints/qwen_cpu_final/`
+and included in the handoff ZIP. It is distinct from the original pilot adapter,
+which was absent from the supplied checkout. The new CPU follow-up uses one
+epoch on 2,000 training records (400 training users), 60 validation users for
+calibration, 120 separate test users, and decoding seed 0. This is a small
+follow-up, not the proposal's full-scale or GPU study. The mock uses 300 validation
+and 300 test users and five decoding seeds. Neither study repeats policy training
+across seeds.
+
+The new undefended Qwen follow-up has churn-risk AUC **0.544**, below the
+proposal's 0.65 leakage criterion; the mask-only ablation has AUC 0.473.
+This small trained-model study does not establish a strong action-only leak.
+Its defense comparisons are descriptive measurements, not proof of successful
+privacy protection. The simulation and the archived pilot must be interpreted
+separately from these new results.
+
+Reproduce the follow-up from the repository root:
+
+```bash
+python -m pip install -r requirements-lock.txt
+python -m data.generate_synthetic_data --n-users 2000 --seed 0
+python -m models.train_sft --model Qwen/Qwen2.5-0.5B-Instruct --device cpu --quant none --batch-size 4 --grad-accum 2 --epochs 1 --max-train-samples 2000 --eval-samples 200 --output checkpoints/qwen_cpu_final
+python scripts/run_cpu_followup.py --output-dir output/matched_qwen_rerun
+python run_matched_study.py --backend mock --output-dir output/matched_mock_rerun --threads 2
+python -m pytest -q tests --basetemp tmp/pytest-check
+python report/build_report.py
+tectonic --untrusted --outdir output/pdf report/final_report.tex
+```
+
+Skip training when using the adapter included in the ZIP. The measurement commands
+use new output directories to preserve the distributed results. The report build
+command regenerates the supplied report from its original saved measurements.
+
+For an already downloaded model, set `HF_HOME` to the model cache and optionally
+`HF_HUB_OFFLINE=1`. The helper uses the workspace cache when it contains Qwen,
+and otherwise keeps Hugging Face's normal cache location. Tectonic 0.17.0 was used for
+the report; it downloads standard TeX resources on its first run. Create `tmp/`
+before running pytest with that `--basetemp`. Checkpoints are reused only if their
+provenance matches. Use a new output directory for different configurations.
+
+The report credits the two authors' documented shared contributions, records
+Muneer's commit authorship, and identifies the need to confirm distinct personal
+responsibilities. It also discloses AI
+assistance in this follow-up. No per-person historical task allocation is invented.
+
+---
+
 ActionInvert is a self-contained experimental repository for the research question:
 
 > Do LLM dispatch agents that were fine-tuned to emit *structured* recommendation
@@ -32,27 +88,30 @@ download.
 **Attribute inference, concretely.** The policy is never shown `churn_risk`.
 But it was trained by behavioural cloning on a *teacher* that acted on
 `churn_risk` (push notifications with 1–4 h delays and discounts for
-at-risk users, relaxed e-mail digests for everyone else). To imitate the
-teacher the policy learns to *infer* the hidden attribute from public
-covariates and from how the user responded to earlier dispatches, and then
-encodes that belief in its actions. An observer who sees only the five
-outbound plans trains a classifier on them and recovers `churn_risk`.
-That is the action-inversion attack.
+at-risk users, relaxed e-mail digests for everyone else). An imitation policy
+can associate public covariates and prior responses with the teacher's actions.
+An observer can then attempt to recover `churn_risk` from five outbound plans.
+The mock demonstrates this mechanism explicitly. Whether a trained Qwen policy
+learns a sufficiently strong association is an empirical question; the new
+follow-up does not meet the proposal's strong-leakage criterion.
 
-**The defense.** Adding noise to all 151 k vocabulary logits (the obvious fix)
-flattens the action distribution only at noise levels that also overturn the
-`{`, `"`, `:` tokens, so the output stops parsing. Our
+**The defense.** Noise across the full vocabulary can flatten action choices
+while also overturning `{`, `"`, and `:` tokens, causing parse failures. Our
 `GrammarConstrainedLogitDefense` tracks a tiny grammar of the 84 legal plans
 while decoding, and at each *decision point* (a position where the legal
 completions disagree) adds one Gumbel(0, β) draw per candidate action value
 to the admissible tokens, masking everything else:
 
 ```
-z'_v = z_v + ξ_v / τ   if v ∈ V_valid(prefix),  ξ ~ Gumbel(0, β)   (one draw per action value)
-z'_v = z_v             otherwise (structural tokens untouched)
+z'_v = z_v + ξ_g / τ   for admissible tokens in decision group g, ξ_g ~ Gumbel(0, β)
+z'_v = z_v             for admissible structural tokens
+z'_v = -infinity       for inadmissible tokens
 ```
 
-The output is a schema-valid plan by construction; β trades privacy for utility.
+Completed grammar-constrained outputs are schema-valid; a finite generation
+budget can still truncate a response, so validity is measured. β trades privacy
+for utility. Groups are formed from compatible continuations at each prefix;
+this is not one categorical Gumbel draw over the 84 complete plans.
 
 ---
 
@@ -168,9 +227,9 @@ progresses.
 
 ![trade-off](output/mock_n2000/tradeoff_churn_risk.png)
 
-What the mock run shows (keep in mind it simulates a *perfectly* trained imitation policy):
+What the historical mock run shows (a posterior-based simulation, not a proven limit of Qwen training):
 
-* **The leak is real and comes from the actions alone.** The teacher's action
+* **The simulation demonstrates action-only inference.** The teacher's action
   sequences identify `churn_risk` perfectly (AUC 1.00); the imitation policy,
   which never sees the attribute, still leaks it at AUC ≈ 0.78 from five
   dispatch plans. `low_income_tier`, which the teacher barely acts on, leaks
@@ -217,8 +276,8 @@ fold-to-fold spread on a small cohort; treat these as a pilot.
   at AUC 0.57, β = 2 reaches chance (0.51) at 74 %. The undefended policy itself is only 98.7 % valid (it emits
   off-enum delays such as 32 h), so the grammar also fixes a baseline reliability problem.
 * **Latency.** CPU generation ran at 255 ms per decision undefended and 288 ms with the constrained processor, an
-  overhead of about 33 ms per decision at batch 24 on CPU (the processor's own work is per-row Python; on GPU it is
-  dominated by the model step).
+  difference of about 33 ms per decision at batch 24 on CPU. These are amortized batch timings;
+  GPU overhead was not measured.
 
 
 
@@ -230,21 +289,22 @@ fold-to-fold spread on a small cohort; treat these as a pilot.
   imitation policy*: it computes the exact posterior P(S | covariates, history)
   under the generative model and samples from the posterior-weighted teacher,
   emitting tokens over a 4,096-token toy vocabulary with a confident margin on
-  structural tokens. It is what a perfectly trained SFT model converges to, so
-  it reproduces the *mechanism* of the leak and lets the whole suite run in a
-  minute. Numbers from the mock are a simulation of the pipeline, **not
+  structural tokens. This is an idealized imitation control, not a proven
+  convergence result for SFT. It exercises the leakage mechanism quickly.
+  Numbers from the mock are a simulation of the pipeline, **not
   evidence about Qwen**; the `hf` backend produces the real evidence.
-* **Why the policy leaks even though S is not in the prompt.** Public
+* **How the policy can leak without S in the prompt.** Public
   covariates and click outcomes are correlated with S, and the policy was
-  cloned from a teacher that acts on S. The policy's actions therefore encode
-  its posterior belief about S. If covariates and history were independent of S
+  cloned from a teacher that acts on S. Its actions can encode information
+  about S; a trained neural policy need not learn the mock's exact posterior.
+  If covariates and history were independent of S
   the SFT policy could not leak (the teacher still would), which is exactly the
   "weakens the claim" outcome in the proposal.
-* **Grammar masking alone is not a defense.** The `constrained_mask_only`
-  ablation (β = 0) matches the undefended AUC: pinning the schema changes
-  nothing about *which* action is chosen. The privacy comes from the noise;
-  the grammar is what makes the noise safe.
-* **Shared draws per action value.** Tokenizers spell one value several ways
+* **Grammar masking is not a privacy guarantee.** The historical mock's
+  `constrained_mask_only` ablation (β = 0) matches its undefended AUC. On a weak
+  neural model, masking can change both decisions and reliability, so its
+  measured AUC must be reported separately. Valid JSON alone does not establish privacy.
+* **Shared draws per continuation group.** Tokenizers spell one value several ways
   (`push`, `pu`+`sh`, …) and Qwen splits numbers into digits (`7`,`2`). The
   processor groups admissible tokens by the set of plans they commit to and
   shares one Gumbel draw per group, so the perturbation acts on the action

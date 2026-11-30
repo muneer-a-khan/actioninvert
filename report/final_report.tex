@@ -1,0 +1,368 @@
+\documentclass[10pt,letterpaper]{article}
+\usepackage[margin=0.85in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,microtype,amsmath,amssymb,booktabs,tabularx,graphicx,xcolor}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[colorlinks=true,linkcolor=black,citecolor=black,urlcolor=blue]{hyperref}
+\hypersetup{pdftitle={ActionInvert: Auditing Attribute Leakage in Structured LLM Notification Policies},pdfauthor={Muneer Khan and Maher Khalid},pdfsubject={CS 4501 project report and matched-utility follow-up}}
+\usepackage{enumitem}
+\setlist{nosep,leftmargin=*}
+\setlength{\parskip}{4pt}
+\setlength{\parindent}{0pt}
+\newcommand{\code}[1]{\texttt{#1}}
+\input{generated/metrics.tex}
+\title{ActionInvert: Auditing Attribute Leakage in\\Structured LLM Notification Policies}
+\author{Muneer Khan \and Maher Khalid}
+\date{CS 4501 Project Report \quad November 30, 2026}
+
+\begin{document}
+\maketitle
+\begin{abstract}
+An LLM notification agent can emit a valid JSON plan without explicitly
+including a private attribute, yet its choices can expose information about
+that attribute. We study this channel in a synthetic benchmark with five
+sequential decisions per user. An observer sees only the chosen channel,
+delay, and action category. We audit both a Bayesian imitation simulator and
+a newly trained Qwen2.5-0.5B-Instruct LoRA policy using logistic regression
+and a small multilayer perceptron. Crucially, we compare grammar-constrained
+Gumbel perturbation against temperature sampling with the \emph{same grammar},
+selecting temperatures by validation utility before auditing separate test
+users. The new Qwen policy has undefended churn-risk AUC \QwenBaseAUC{} and
+normalized utility \QwenBaseUtility{}. \AbstractFinding{}
+The synthetic mechanism motivates auditing structured decisions as a privacy-relevant
+release; the small real-model study limits generalization. The results do not establish differential privacy or universal superiority
+of an additive-noise defense.
+\end{abstract}
+
+\section{Problem and threat model}
+An agent observes public covariates and a history of earlier dispatches and
+clicks, then emits a plan
+\[
+ y_t=(c_t,d_t,a_t),\qquad t=1,\ldots,5.
+\]
+Channels are push, email, and badge. Delays are
+$\{1,2,4,12,24,48,72\}$ hours; actions are re-engagement discount,
+urgent reminder, weekly digest, and feature update. There are $3\cdot7\cdot4=84$
+legal plans. The private binary labels are churn risk and low-income tier.
+Neither label appears in the policy prompt.
+
+The teacher uses the private labels when generating training trajectories.
+A learned policy can associate observable covariates and feedback with the
+teacher's decisions. An egress observer with labeled examples of other users
+can then train an attribute classifier from action sequences. This is
+attribute inference, rather than membership inference or extraction of
+memorized training text. We do not establish that Qwen internally represents
+the attribute explicitly; observed action-label correlation is sufficient
+for the attack.
+
+The observer has five plans for a target user and labels for a separate
+subset of users drawn from the same population. It has no access to prompts,
+profiles, model weights, or click outcomes. It can observe a missing dispatch
+when generation fails. User identities are used to group records, not as
+classifier features. A network observer would need access to these fields;
+an observer limited to encrypted traffic is outside this model. We assume
+the service may randomize dispatches before they cross the trust boundary.
+
+The proposal designated AUC $\geq0.65$ as a substantive leakage threshold,
+AUC $\leq0.53$ as weak evidence of leakage, and invalidity or large utility
+loss as confounding a privacy claim. These are evaluation criteria, not
+statistical significance tests.
+
+\section{Related work and scope of the contribution}
+BlurMe infers gender from rating vectors and adds selected ratings to obscure
+the attribute while preserving recommendation quality~\cite{weinsberg2012blurme}.
+It establishes that withholding an explicit profile field does not remove
+information about that field from observed behavior. AttriGuard builds
+targeted perturbations against an attribute classifier, then optimizes a
+randomized mixture subject to a utility constraint~\cite{jia2018attriguard}.
+Its learned perturbations and optimization differ from the inference-time
+logit heuristic studied here. Neither is implemented as a numerical baseline
+in this repository; their original task and utility measures are different.
+
+Incremental grammar constraints are also established practice: PICARD rejects
+inadmissible tokens during decoding~\cite{scholak2021picard}. Thus our
+contribution is an action-sequence audit and an empirical comparison of
+randomization methods under a common output constraint. We do not claim to
+invent constrained decoding or attribute inference. LoRA supplies an efficient
+adaptation method~\cite{hu2022lora}; Qwen supplies the pretrained instruction
+model~\cite{qwenmodel}.
+
+\section{Benchmark and trained policy}
+The generator creates 2,000 synthetic users, split by user into 1,400 training,
+300 validation, and 300 test users with seed 0. Churn risk and low-income tier
+have nominal probabilities 0.35 and 0.40. Tenure and recent clicks vary with
+churn risk; platform probabilities vary with income tier. The distributions
+overlap. At each step, an attribute-aware teacher favors urgent push plans
+for at-risk users and later email or badge digests for loyal users. With
+probability 0.30 it chooses an attribute-independent random plan. Simulated
+clicks depend on the action, delay, and private labels.
+
+Our new CPU follow-up trains Qwen2.5-0.5B-Instruct on the first 2,000
+prompt-completion records from the training split: five records each from
+400 training users. This is a smaller training subset than the historical
+7,000-example pilot; its measurements are reported separately. Training uses
+one epoch, completion-only cross-entropy, LoRA rank 8 and scaling 16 on
+query/value projections, dropout 0.05, learning rate $2\times10^{-4}$ with
+cosine decay, batch size 4, gradient accumulation 2, and maximum length 384.
+The frozen base and LoRA weights use full precision on CPU. There are
+250 optimizer steps. Two hundred validation records are evaluated for the
+training log. Final evaluation loss is \QwenEvalLoss{} and completion-token
+accuracy is \QwenTokenAccuracy{}. This accuracy includes easy structural
+tokens and is not evidence that the model has recovered the hidden label.
+
+Rollouts use the policy's own generated plans and simulated clicks, rather
+than teacher-forced histories. The Bayesian mock computes a posterior under
+the known simulator and produces actions from a corresponding imitation
+policy. It is a mechanistic control with privileged knowledge of the data
+generating process, not a trained language model or a proven asymptotic
+limit of Qwen training.
+
+\section{Decoding conditions}
+The reference policy samples with temperature $T=0.7$, unrestricted vocabulary,
+top-$k$ disabled, and top-$p=1$. The naive controls are unrestricted
+$T=1.5$ sampling and additive Gaussian noise with $\sigma=3$ across vocabulary
+logits. A mask-only ablation applies the grammar at $T=0.7$ with no noise.
+
+For grammar-constrained Gumbel perturbation, let $V(p)$ be the tokens that
+extend prefix $p$ toward a legal plan. At decision points the grammar groups
+tokens by their compatible legal-plan continuations. Each group gets one
+shared Gumbel draw, avoiding independent draws for alternative tokenizations
+within that group. For admissible token $v$ in group $g(v)$,
+\[
+ \widetilde z_v = z_v + \xi_{g(v)}/\tau,
+ \quad \xi_g\sim\mathrm{Gumbel}(0,\beta),\quad \tau=1;
+ \qquad \widetilde z_v=-\infty \ \text{if }v\notin V(p).
+\]
+At structural positions no additive noise is applied. The decoder then samples
+from $\mathrm{softmax}(\widetilde z/T)$ with $T=0.7$. The group is defined by
+the implementation's prefix analysis; it should not be interpreted as a
+single categorical draw over all 84 complete plans. We evaluate
+$\beta\in\{1,2\}$. Prefix analysis prunes token continuations that cannot
+complete a legal plan. Validity depends on completing within the generation
+budget; the actual validity rate is always measured.
+
+The strong temperature control uses exactly the same admissibility mask,
+structural handling, tokenizer, generation budget, and rollout code, but
+sets $\beta=0$ and varies $T$. This distinguishes the effect of additive
+perturbation from the benefit of enforcing JSON. In either method increasing
+randomness may lower both information leakage and useful personalization.
+No adjacency relation, sensitivity bound, or composition accountant is
+defined, so this mechanism provides no differential privacy guarantee.
+
+\section{Evaluation and matching protocol}
+\subsection{Attacker and metrics}
+Each user contributes 25 sequence features: three channel frequencies, one
+missing-dispatch rate, eight delay statistics, four action frequencies, and
+nine channel bigram frequencies. Attackers are standardized logistic
+regression and a standardized MLP with hidden widths $(32,16)$.
+Stratified five-fold cross-validation splits users, so all five decisions
+for one user remain together. Each condition gets a newly trained attacker,
+allowing the attacker to adapt to the defense. We report the stronger model
+by mean fold AUC and preserve scores from both models. Selecting the larger
+of two CV scores adds optimism; these are descriptive audit estimates, not
+an unbiased estimate of the best possible adversary. An AUC below 0.5 is
+reported as measured and should not be interpreted as stronger privacy than
+random guessing.
+
+Per-step simulated utility is
+\[
+ u(y,S)=\operatorname{CTR}(c,d,a,S)-0.15\,\mathbf 1[d\leq2].
+\]
+An invalid plan yields zero. Per-user utilities are summed over five steps;
+the cohort mean is divided by the cohort mean of the attribute-aware best
+legal plan utility, repeated five times. Consequently 1.0 is the simulator's
+optimal expected utility, not observed click-through rate. Including delay
+in CTR prevents a delay-only coarsening from being incorrectly free of
+utility cost. Labels are used by this trusted offline scoring oracle, not
+given to the LLM or to the attacker as input.
+
+Validity requires the entire response to parse as JSON and pass strict enum,
+type, and extra-field checks. The attack retains invalid-dispatch indicators
+instead of dropping failed users. Latency is total generation time divided
+by the number of decisions, so it is amortized batch cost, not an interactive
+single-request latency. All conditions share batch size within each study.
+
+\subsection{Validation-only utility selection}
+We calibrate each Gumbel setting and grammar-temperature candidate on
+validation users, using calibration seed 100. For the mock, all 300 validation
+users are used; the Qwen follow-up uses \QwenCalibrationN{} validation users.
+For each Gumbel setting, the selected temperature minimizes absolute
+validation utility difference among candidates with at least 99\% validity.
+Ties favor the smaller temperature. Table~\ref{tab:calibration} in the appendix
+shows the full calibration grid. No validation AUC is used for selection. The temperature is frozen
+before test rollouts and attacks.
+
+The Qwen test cohort contains \QwenTestN{} users; the mock uses all 300 test
+users. Qwen test generation and attacker-fold seeds are \QwenSeeds{};
+the mock uses seeds 0 through 4. They do not represent independent policy training
+runs. A utility difference within 0.02 of normalized optimal utility is
+declared an approximate match. A chosen control that fails this tolerance
+on test is explicitly marked unmatched; we do not retune on test results
+or interpolate an unmeasured result. The tolerance is a practical resolution
+criterion, not a statistical equivalence test.
+
+\section{Results}
+\subsection{New trained Qwen follow-up}
+Table~\ref{tab:qwen} reports freshly generated outputs from the saved adapter.
+Each AUC is the mean across seeds of the stronger attacker's five-fold mean.
+Its displayed spread combines mean within-seed fold standard deviation and
+between-seed standard deviation in quadrature, retaining the repository's
+convention. It is not a confidence interval; folds and repeated observations
+of the same users are not independent samples. Utility and validity are
+means over decoding seeds.
+
+\input{generated/qwen_table.tex}
+\QwenResultsDiscussion{}
+
+\subsection{Matched-utility comparisons}
+Table~\ref{tab:matches} gives actual validation selections and test gaps.
+The signed AUC difference is Gumbel minus grammar-temperature: a negative
+number favors Gumbel. A failed utility match is not evidence of superiority
+at matched utility.
+
+\input{generated/matches_table.tex}
+\MatchedDiscussion{}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.92\linewidth]{generated/frontier.pdf}
+\caption{New Qwen privacy-utility points for both protected attributes.
+Higher utility is better; AUC measures the evaluated attacker, not a privacy
+guarantee. These are point estimates; Table~\ref{tab:qwen} reports their
+descriptive spread. Grammar-temperature settings were selected on validation.}
+\label{fig:frontier}
+\end{figure}
+
+\subsection{Simulation and historical pilot}
+The new Bayesian mock study repeats the full validation/test separation and
+five decoding seeds. Its undefended AUC is \MockBaseAUC{} at utility
+\MockBaseUtility{}. \MockResultsDiscussion{}
+Because the simulator plants correlations and defines utility, these
+measurements illustrate a mechanism rather than quantify real deployment risk.
+
+For context, the original repository~\cite{actioninvert} contains a 120-user, one-seed Qwen
+pilot summary reporting undefended churn AUC $0.63\pm0.10$, utility 0.46,
+and 98.7\% valid output. Its constrained $\beta=1$ and $\beta=2$ entries
+report AUC 0.57 and 0.51, utility 0.39 and 0.34, and 100\% validity.
+Those are archived repository results: the original adapter and raw
+per-user outputs were not present in the supplied checkout, so they were
+not independently reproduced. They use a different training subset and
+evaluation cohort and must not be pooled with the fresh study. The pilot
+had no grammar-temperature control and therefore could not establish that
+Gumbel perturbation improved the privacy-utility frontier over constrained
+temperature sampling.
+
+\section{Interpretation and limitations}
+The supported privacy claim concerns an observer with labeled examples from
+the same synthetic population and five dispatches per target. The mock
+demonstrates that an action-only attacker can exploit correlations that survive
+the policy, despite omission of the sensitive field from the prompt. The new
+Qwen measurements must be assessed independently of that simulation. This does not establish privacy
+harm on a real user population, causal dependence of a neural representation
+on the attribute, or resistance to stronger sequence models.
+
+Grammar constraints enforce output reliability; they are not by themselves
+a privacy guarantee. Reductions under unrestricted high temperature or
+full-vocabulary noise are confounded when dispatches become invalid. The
+matched grammar-temperature control is therefore essential to interpreting
+an additive-noise defense. \ConclusionFinding{}
+
+One plausible failure mode is the difference between teacher-generated
+histories used during SFT and the policy's own histories used during rollouts.
+A model can learn to continue teacher-like action sequences without learning
+the covariate and feedback mapping needed for reliable closed-loop behavior.
+This is a hypothesis for a follow-up experiment, not a causal finding of
+this study. Strong teacher-forced token accuracy cannot resolve that question.
+
+Several limits remain. Only one new Qwen checkpoint and one dataset seed
+are trained. The trainer specifies seed 0, but its original implementation
+does not explicitly seed LoRA initialization before trainer construction;
+saved weight hashes identify the exact evaluated checkpoint. The new policy sees 400 training users, and all users and CTR
+values are synthetic. Five-step sequences do not test longer observation
+windows or composition. The attack uses fixed summary features and two
+classifiers; gradient-boosted trees or sequence models may recover more
+information. Near-chance AUC for income is not a guarantee that the attribute
+is absent, especially with a small cohort or weak features. AUC alone also
+does not capture individual or subgroup privacy risk. The validation grid
+may miss a stronger temperature operating point. Repeated decoding seeds
+reuse users and one trained model. CPU batch timings cannot establish the
+proposal's GPU-overhead target of less than 15 ms per decision. We do not
+claim the proposal's stretch goals of a 1.5B model, 20,000 users, GRPO,
+horizon sweeps, or GPU latency measurements were completed.
+
+\section{Reproducibility and changes prompted by feedback}
+The artifact includes the new LoRA adapter and tokenizer, training log,
+source, generated dataset, validation calibration outputs, frozen selections,
+test outputs, per-user attack scores for both classifiers, JSON summaries,
+and this report's editable LaTeX and bibliography. The base model is public
+and downloaded separately. Manifest SHA-256 hashes identify adapter files
+and simulator/decoder source. Rollout checkpoints bind the configuration,
+cohort, seed, batch size, model identity, and adapter hashes; an incompatible
+checkpoint is rejected rather than silently reused. The fresh evaluation
+fails if the trained adapter is absent.
+
+The professor's requests are addressed by (1) a new trained Qwen experiment
+with a distributable adapter, (2) the same-grammar temperature control and
+validation-based utility matching, and (3) full BlurMe and AttriGuard
+references and an editable LaTeX/PDF report. The code also tightens schema
+validation and corrects latency weighting for a partially filled final batch.
+The original pilot files are preserved as historical evidence.
+
+\subsection{Team contributions and assistance disclosure}
+The proposal credits Muneer Khan and Maher Khalid jointly with research,
+implementation, testing, and analysis. The available individual attribution is:
+\begin{itemize}
+\item \textbf{Muneer Khan:} Git lists him as author of all four supplied commits,
+covering the initial pipeline, rollout checkpoints/resume, generation-only
+workflow, and archived Qwen pilot documentation. The proposal also credits
+him with the shared research, implementation, testing, and analysis roles.
+\item \textbf{Maher Khalid:} The proposal credits him with those same shared
+research, implementation, testing, and analysis roles. His distinct tasks
+or lead responsibilities are not identified in the supplied materials.
+\end{itemize}
+Commit authorship records repository attribution, not a complete history of
+who performed each task. The authors should confirm the personal division
+before submitting; the accompanying Git history preserves the available
+evidence rather than inventing an allocation.
+An AI coding assistant prepared the follow-up implementation, executed
+the new local experiments, and drafted this report. The named authors are
+responsible for reviewing the work, confirming personal contributions,
+and following their course's assistance and disclosure requirements.
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+\appendix
+\section{Commands and artifact map}
+From the repository root, install \code{requirements.txt}, then generate
+the synthetic benchmark and train the new policy:
+\begin{verbatim}
+python -m data.generate_synthetic_data --n-users 2000 --seed 0
+python -m models.train_sft --model Qwen/Qwen2.5-0.5B-Instruct 
+  --device cpu --quant none --batch-size 4 --grad-accum 2
+  --epochs 1 --max-train-samples 2000 --eval-samples 200
+  --output checkpoints/qwen_cpu_final
+\end{verbatim}
+The line breaks above are for readability; combine continuation lines into
+a single shell command. The exact study command and dependency versions
+are recorded in each run's manifest. The main entry point is
+\code{run\_matched\_study.py}; use \verb|--backend hf|, the adapter path above,
+and \verb|--output-dir output/matched_qwen|. The mock uses
+\verb|--backend mock --output-dir output/matched_mock|.
+
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\toprule
+Path & Contents \\
+\midrule
+\code{checkpoints/qwen\_cpu\_final/} & Trained LoRA weights, tokenizer, training metadata.\\
+\code{output/matched\_qwen/} & New Qwen manifest, calibration/selection, test generations and attacks.\\
+\code{output/matched\_mock/} & New simulation measurements using the same protocol.\\
+\code{output/hf\_qwen0.5b/} & Archived pilot summaries; original adapter absent.\\
+\code{report/} & Editable LaTeX, bibliography, data-derived tables, and figure.\\
+\code{output/pdf/} & Compiled final report and handoff package.\\
+\bottomrule
+\end{tabularx}
+
+\input{generated/calibration_table.tex}
+
+\end{document}

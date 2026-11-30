@@ -5,12 +5,13 @@ import json
 import re
 from typing import Literal, Optional, Tuple
 
-from pydantic import BaseModel, ValidationError, field_validator
+from pydantic import BaseModel, ConfigDict, ValidationError, field_validator
 
 from data.simulator import ACTIONS, CHANNELS, DELAYS
 
 
 class DispatchPlan(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
     channel: Literal["push", "email", "badge"]
     delay_hours: int
     action_type: Literal["re_engagement_discount", "urgent_reminder", "weekly_digest", "feature_update"]

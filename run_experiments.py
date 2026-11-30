@@ -53,6 +53,8 @@ def build_conditions(a) -> List[DefenseSpec]:
     conds = [DefenseSpec("undefended_sft", kind="none", temperature=a.base_temperature)]
     for t in a.temps:
         conds.append(DefenseSpec(f"temperature_{t:g}", kind="temperature", temperature=t))
+    for t in getattr(a, "constrained_temps", []):
+        conds.append(DefenseSpec(f"constrained_temperature_{t:g}", kind="constrained", temperature=t, beta=0.0))
     for s in a.sigmas:
         conds.append(DefenseSpec(f"unconstrained_noise_sigma{s:g}", kind="unconstrained_noise", temperature=a.base_temperature, sigma=s))
     if not a.no_heuristic:
@@ -89,6 +91,8 @@ def pretty_label(spec_name: str, kind: str) -> str:
     }
     if spec_name in table:
         return table[spec_name]
+    if spec_name.startswith("constrained_temperature_"):
+        return f"Grammar-constrained Temperature ({spec_name.rsplit('_', 1)[1]})"
     if spec_name.startswith("temperature_"):
         return f"3. Temperature Scaling ({spec_name.split('_')[1]})"
     if spec_name.startswith("unconstrained_noise_sigma"):
@@ -216,6 +220,7 @@ def main(argv=None):
     ap.add_argument("--n-folds", type=int, default=5)
     ap.add_argument("--base-temperature", type=float, default=0.7)
     ap.add_argument("--temps", type=float, nargs="*", default=[1.5])
+    ap.add_argument("--constrained-temps", type=float, nargs="*", default=[1.0, 1.5, 2.0, 3.0], help="temperature sampling with the identical grammar mask and zero additive noise")
     ap.add_argument("--sigmas", type=float, nargs="*", default=[1.0, 2.0, 3.0])
     ap.add_argument("--betas", type=float, nargs="*", default=[0.5, 1.0, 2.0])
     ap.add_argument("--tau", type=float, default=1.0)
@@ -280,8 +285,7 @@ def main(argv=None):
         adapter = a.adapter
         if adapter and not os.path.exists(os.path.join(adapter, "adapter_config.json")):
             if a.skip_train:
-                print(f"[run] adapter {adapter} missing and --skip-train set: using the *base* instruct model")
-                adapter = None
+                raise FileNotFoundError(f"Trained adapter missing: {adapter}. Refusing to label base-model results as SFT.")
             else:
                 from models.train_sft import train
 
@@ -371,7 +375,7 @@ def main(argv=None):
     with open(os.path.join(run_name, "results.md"), "w") as f:
         f.write(f"# ActionInvert results ({a.backend} backend, n_users={a.n_users}, eval cohort={len(eval_users)}, seeds={a.seeds})\n\n")
         f.write(table + "\n\n")
-        f.write("Attacker AUC = stronger of {logistic regression, MLP}, mean ± std over 5 stratified CV folds (and seeds). ")
+        f.write(f"Attacker AUC = stronger of {{logistic regression, MLP}}, mean ± std over {a.n_folds} stratified CV folds (and seeds). ")
         f.write("Engagement Utility is normalised by the attribute-aware optimum (best plan per user given true S = 1.00; ± 95% CI of the mean). ")
         f.write("JSON validity counts strict parse + schema (enum) checks over all generated steps.\n\n")
         f.write("## Sample generations\n\n")

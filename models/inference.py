@@ -211,7 +211,7 @@ def rollout(
     post = POST_PROCESSORS[spec.post_process]() if spec.post_process else None
     histories: List[List[dict]] = [[] for _ in users]
     records: List[dict] = [{"user_id": u["user_id"], "churn_risk": u["churn_risk"], "low_income_tier": u["low_income_tier"], "steps": []} for u in users]
-    latencies_ms: List[float] = []
+    elapsed_ms = 0.0
     n_decisions = 0
     for t in range(T):
         for start in range(0, len(users), batch_size):
@@ -223,7 +223,7 @@ def rollout(
             t0 = time.perf_counter()
             texts = runner.generate(states, spec, seed=seed * 100003 + t * 1009 + start)
             dt = (time.perf_counter() - t0) * 1000.0
-            latencies_ms.append(dt / max(1, len(batch)))
+            elapsed_ms += dt
             n_decisions += len(batch)
             for i, text in zip(batch, texts):
                 plan, err = parse_plan(text)
@@ -244,7 +244,7 @@ def rollout(
         "spec": spec.to_dict(),
         "seed": seed,
         "users": records,
-        "latency_ms_per_decision": sum(latencies_ms) / max(1, len(latencies_ms)),
+        "latency_ms_per_decision": elapsed_ms / max(1, n_decisions),
         "n_decisions": n_decisions,
     }
 

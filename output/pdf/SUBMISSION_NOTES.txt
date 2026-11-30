@@ -1,0 +1,11 @@
+ActionInvert follow-up package
+
+Start with output/pdf/final_report.pdf. Editable LaTeX and full references are in report/.
+Fresh adapter: checkpoints/qwen_cpu_final/. Public base model weights are downloaded separately.
+Fresh Qwen measurements: output/matched_qwen/. Fresh simulation: output/matched_mock/.
+All new results are actual locally generated measurements. The archived Qwen pilot is identified separately.
+Read README.md for exact commands, environment versions, and limits of the small CPU follow-up.
+
+Author action still needed: confirm each person's actual historical responsibilities. The supplied proposal
+only documents shared contributions; the report preserves that attribution and discloses AI assistance.
+

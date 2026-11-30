@@ -1,0 +1,4 @@
+﻿0ea501c350ad7ad43b4681d611a60db9d8fd9e26 | 2026-10-30T22:13:37-04:00 | Muneer Khan | Add Qwen2.5-0.5B LoRA pilot results (120 users, CPU) to README and output
+f2599a29ff6120f319881c7cea0265fbe23b7010 | 2026-10-30T21:50:21-04:00 | Muneer Khan | Add --generate-only phase; document MPS instability and CPU fallback
+1c8cfc7df2244a503b9161f4dd7d9ac0e005dfcd | 2026-10-30T21:28:04-04:00 | Muneer Khan | Checkpoint each condition's rollout and add --resume
+173cbd752fb2f3c36cd16e6199febbed70cef995 | 2026-10-30T19:18:41-04:00 | Muneer Khan | ActionInvert: audit and defense of attribute leakage in LLM recsys dispatch policies

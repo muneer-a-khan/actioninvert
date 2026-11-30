@@ -1,0 +1,109 @@
+{
+  "identity": {
+    "backend": "mock",
+    "model": "Bayesian mock",
+    "adapter_sha256": {},
+    "source_sha256": {
+      "data\\__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "data\\dataset.py": "e7b616030894e169a9bef16b7ede6c54e17a8adb6f51121e10aa3c536991df13",
+      "data\\generate_synthetic_data.py": "d30527f691dcf745287d1a5be539b11b57b4bca2cdfc2bb5a3179a149fd4b7b4",
+      "data\\schema.py": "35686046d2d5107a5f264cff12cb2f9e2e633a47edeed0266149b6d535f65f5b",
+      "data\\simulator.py": "abb08eea65aa6b25754925d45d6160141ce9bbc94fbc71fd8f1c9ce3ec749763",
+      "models\\__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "models\\inference.py": "27841d6b697c07fb95b367291b7f29e70f52c7f2d577ab1dd46d00ca32241670",
+      "models\\mock_policy.py": "9fb157895aa84f8abb3eeec6cfaf0bc56c79366cc26126de6126c32fac115279",
+      "models\\train_sft.py": "d25c2a15017e463d1225294e99175450855eec036feb5d1729b15c053c2c9495",
+      "defense\\__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "defense\\baselines.py": "af0abbe0dd1bc0fcc0384da22c6e637c4514783adbe0ca385208714f84287d14",
+      "defense\\constrained_logits.py": "3c2d8b7aa40c31675213fb0ace6bd819d7880dfe952455f9453866010d16fec3",
+      "defense\\grammar.py": "07441ca584fa1a6396b393b0164f87fe3af1c3d6df49d6a6a56a0e522d46a38f"
+    }
+  },
+  "args": {
+    "backend": "mock",
+    "model": "Qwen/Qwen2.5-0.5B-Instruct",
+    "adapter": "checkpoints/sft_policy",
+    "device": "cpu",
+    "data_dir": "data",
+    "n_users": 2000,
+    "data_seed": 0,
+    "calibration_users": null,
+    "test_users": null,
+    "calibration_seeds": [
+      100
+    ],
+    "seeds": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "betas": [
+      1.0,
+      2.0
+    ],
+    "temperatures": [
+      0.7,
+      1,
+      1.5,
+      2,
+      3,
+      4,
+      6,
+      8
+    ],
+    "utility_tolerance": 0.02,
+    "batch_size": 32,
+    "threads": 2,
+    "output_dir": "output/matched_mock"
+  },
+  "dataset_meta": {
+    "seed": 0,
+    "n_users": 2000,
+    "splits": {
+      "train": 1400,
+      "val": 300,
+      "test": 300
+    },
+    "sim_config": {
+      "p_churn": 0.35,
+      "p_low_income": 0.4,
+      "T": 5,
+      "policy_noise": 0.3,
+      "clicks_lambda_churn": 6.0,
+      "clicks_lambda_loyal": 10.0,
+      "tenure_beta_churn": [
+        1.5,
+        2.5
+      ],
+      "tenure_beta_loyal": [
+        2.0,
+        1.5
+      ],
+      "platform_probs_low_income": [
+        0.2,
+        0.6,
+        0.2
+      ],
+      "platform_probs_default": [
+        0.5,
+        0.3,
+        0.2
+      ]
+    },
+    "base_rates": {
+      "churn_risk": 0.358,
+      "low_income_tier": 0.4
+    }
+  },
+  "n_calibration_users": 300,
+  "n_test_users": 300,
+  "python": "3.12.14",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "packages": {
+    "torch": "2.15.0",
+    "numpy": "2.3.5",
+    "scikit-learn": "1.9.1"
+  }
+}

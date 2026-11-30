@@ -1,0 +1,15 @@
+\begin{table}[htbp]\centering\small
+\caption{New Qwen follow-up: measured test results. Spread is descriptive fold/seed variation.}\label{tab:qwen}
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\linewidth}{@{}Xrrrrr@{}}\toprule
+Condition & Churn AUC & Income AUC & Utility & Valid & ms/decision\\\midrule
+Teacher (attribute-aware) & 1.000 $\pm$ 0.000 & 0.682 $\pm$ 0.082 & 0.609 & 100.0\% & -- \\
+Undefended ($T=0.7$) & 0.544 $\pm$ 0.083 & 0.502 $\pm$ 0.079 & 0.341 & 95.2\% & 444.4 \\
+Grammar mask only ($T=0.7$) & 0.473 $\pm$ 0.108 & 0.552 $\pm$ 0.092 & 0.354 & 100.0\% & 435.0 \\
+Unrestricted temperature ($T=1.5$) & 0.449 $\pm$ 0.145 & 0.512 $\pm$ 0.099 & 0.022 & 6.7\% & 689.8 \\
+Full-vocabulary noise ($\sigma=3$) & 0.441 $\pm$ 0.072 & 0.488 $\pm$ 0.045 & 0.005 & 2.0\% & 720.9 \\
+Grammar + Gumbel ($\beta=1 $) & 0.553 $\pm$ 0.087 & 0.519 $\pm$ 0.121 & 0.341 & 100.0\% & 431.5 \\
+Grammar + Gumbel ($\beta=2 $) & 0.513 $\pm$ 0.131 & 0.443 $\pm$ 0.076 & 0.307 & 100.0\% & 431.9 \\
+Grammar + temperature ($T=1 $) & 0.446 $\pm$ 0.096 & 0.629 $\pm$ 0.024 & 0.336 & 100.0\% & 429.9 \\
+Grammar + temperature ($T=1.5 $) & 0.369 $\pm$ 0.066 & 0.629 $\pm$ 0.113 & 0.303 & 100.0\% & 438.9 \\
+\bottomrule\end{tabularx}\end{table}

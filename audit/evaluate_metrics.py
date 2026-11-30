@@ -62,7 +62,7 @@ def json_validity(rollout: dict) -> Dict[str, float]:
 
 def write_generations_csv(rollout: dict, path: str) -> None:
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    with open(path, "w", newline="") as f:
+    with open(path, "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
         w.writerow(["user_id", "churn_risk", "low_income_tier", "step", "valid", "error", "channel", "delay_hours", "action_type", "clicked", "utility", "raw_text"])
         for rec in rollout["users"]:
@@ -74,7 +74,7 @@ def write_generations_csv(rollout: dict, path: str) -> None:
 def write_predictions_csv(user_ids: np.ndarray, y: np.ndarray, result: dict, path: str) -> None:
     os.makedirs(os.path.dirname(path), exist_ok=True)
     names = list(result["models"].keys())
-    with open(path, "w", newline="") as f:
+    with open(path, "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
         w.writerow(["user_id", "label"] + [f"score_{n}" for n in names])
         for i in range(len(y)):
@@ -110,6 +110,8 @@ def short_tag(condition: str) -> str:
     table = {"ground_truth": "teacher", "undefended_sft": "SFT", "heuristic_bucketing": "bucket", "constrained_mask_only": "mask β=0"}
     if condition in table:
         return table[condition]
+    if condition.startswith("constrained_temperature_"):
+        return "grammar T=" + condition.rsplit("_", 1)[1]
     if condition.startswith("temperature_"):
         return "T=" + condition.split("_")[1]
     if condition.startswith("unconstrained_noise_sigma"):

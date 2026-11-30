@@ -1,0 +1,72 @@
+{
+  "matches": [
+    {
+      "gumbel": "constrained_beta1",
+      "temperature": "constrained_temperature_1",
+      "calibration_gumbel_utility": 0.37345937788211625,
+      "calibration_temperature_utility": 0.37896453425002097,
+      "calibration_gap": -0.005505156367904718,
+      "calibration_matched": true
+    },
+    {
+      "gumbel": "constrained_beta2",
+      "temperature": "constrained_temperature_3",
+      "calibration_gumbel_utility": 0.3329412257902239,
+      "calibration_temperature_utility": 0.3304862916072776,
+      "calibration_gap": 0.002454934182946289,
+      "calibration_matched": true
+    }
+  ],
+  "calibration": {
+    "constrained_beta1": {
+      "utility": 0.37345937788211625,
+      "validity": 1.0,
+      "temperature": 0.7
+    },
+    "constrained_beta2": {
+      "utility": 0.3329412257902239,
+      "validity": 1.0,
+      "temperature": 0.7
+    },
+    "constrained_temperature_0.7": {
+      "utility": 0.4041091640814958,
+      "validity": 1.0,
+      "temperature": 0.7
+    },
+    "constrained_temperature_1": {
+      "utility": 0.37896453425002097,
+      "validity": 1.0,
+      "temperature": 1
+    },
+    "constrained_temperature_1.5": {
+      "utility": 0.3644336379642828,
+      "validity": 1.0,
+      "temperature": 1.5
+    },
+    "constrained_temperature_2": {
+      "utility": 0.34507755512702276,
+      "validity": 1.0,
+      "temperature": 2
+    },
+    "constrained_temperature_3": {
+      "utility": 0.3304862916072776,
+      "validity": 1.0,
+      "temperature": 3
+    },
+    "constrained_temperature_4": {
+      "utility": 0.3125874067242392,
+      "validity": 1.0,
+      "temperature": 4
+    },
+    "constrained_temperature_6": {
+      "utility": 0.3182250356334368,
+      "validity": 1.0,
+      "temperature": 6
+    },
+    "constrained_temperature_8": {
+      "utility": 0.3128850507252453,
+      "validity": 1.0,
+      "temperature": 8
+    }
+  }
+}
